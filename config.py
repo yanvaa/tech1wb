@@ -1,4 +1,4 @@
-cooldown = 0.5
+cooldown = 2
 
 baskets = {
     1: [0, 143],

@@ -1,5 +1,6 @@
 import pandas as pd
 from fake_useragent import UserAgent
+from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -31,7 +32,13 @@ class SeleniumParser:
     def close_driver(self):
         self.driver.quit()
 
+    @retry(
+        stop=stop_after_attempt(3),
+        wait=wait_exponential(multiplier=1, min=4, max=10),
+        retry=retry_if_exception_type(Exception)
+    )
     def request(self, url):
+        time.sleep(config.cooldown + random.uniform(0.0, config.cooldown))
         self.driver.get(url)
     
         response = self.driver.find_element(By.TAG_NAME, 'body')
@@ -76,7 +83,7 @@ def search_products(query, price_order, minrating, parser: SeleniumParser):
     page = 1
     items = []
     total = 99
-
+    i = 1
     _f = True
 
     while total < page * 100 or _f:
@@ -88,7 +95,7 @@ def search_products(query, price_order, minrating, parser: SeleniumParser):
             products = data.get("products", [])
             total = data.get("total")
             for p in products:
-                
+                print(i)
                 if p.get("reviewRating", 0) < minrating:
                     _f = False
                     break
@@ -137,8 +144,8 @@ def search_products(query, price_order, minrating, parser: SeleniumParser):
                     "feedbacks": feedbacks 
                 }
                 items.append(item)
-                
-                time.sleep(config.cooldown + random.uniform(0.0, 0.5))
+                i+=1
+                time.sleep(config.cooldown + random.uniform(0.0, config.cooldown))
         except Exception as e:
             print(e)
             break
